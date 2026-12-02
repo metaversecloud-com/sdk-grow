@@ -1,5 +1,4 @@
 import { Credentials, IDroppedAsset } from "../../types/index.js";
-import { errorHandler } from "../errorHandler.js";
 import { DroppedAsset } from "../topiaInit.js";
 import { initializeDroppedAssetDataObject } from "./initializeDroppedAssetDataObject.js";
 
@@ -14,12 +13,10 @@ export const getDroppedAsset = async (credentials: Credentials) => {
 
     await droppedAsset.fetchDataObject();
 
-    return droppedAsset;
+    return droppedAsset as IDroppedAsset;
   } catch (error) {
-    return errorHandler({
-      error,
-      functionName: "getDroppedAsset",
-      message: "Error getting dropped asset",
-    });
+    // Rethrow: returning the error made callers destructure droppedAsset.dataObject from undefined (TypeError),
+    // logging every failure twice. The calling controller's errorHandler logs it once and answers the request.
+    throw error;
   }
 };

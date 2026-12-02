@@ -15,12 +15,17 @@ export const handleGetGameState = async (req: Request, res: Response) => {
 
     const visitor: VisitorInterface = await Visitor.get(visitorId, urlSlug, { credentials });
 
-    visitor.updateDataObject(
-      {},
-      {
-        analytics: [{ analyticName: "starts", uniqueKey: profileId }],
-      },
-    );
+    // Analytics only: a failure must not fail the request nor become an unhandled rejection.
+    visitor
+      .updateDataObject(
+        {},
+        {
+          analytics: [{ analyticName: "starts", uniqueKey: profileId }],
+        },
+      )
+      .catch((error) =>
+        errorHandler({ error, functionName: "handleGetGameState", message: "Error updating visitor analytics" }),
+      );
 
     return res.json({
       success: true,
