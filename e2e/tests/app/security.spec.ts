@@ -124,7 +124,6 @@ test.describe("dropped asset", () => {
   });
 
   test("the error says the asset is gone", async ({ page, world }) => {
-    test.fail(true, "EXP-444: getDroppedAsset returns { error } instead of throwing, so the real cause is lost and the reply is a 500 with error: {}");
     await world.seed({ withAsset: false });
 
     const response = await page.request.get(world.api("/game-state"));
