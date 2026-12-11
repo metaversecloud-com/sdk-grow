@@ -1,3 +1,24 @@
+// Request fields that help debugging without identifying a player. Never log the full body or query:
+// they carry displayName, username, profileId and the interactiveNonce credential.
+const LOGGED_REQUEST_FIELDS = ["urlSlug", "assetId", "sceneDropId", "uniqueName"];
+
+const pickLoggedFields = (source: any) => {
+  if (!source || typeof source !== "object") return undefined;
+  const picked = Object.fromEntries(
+    LOGGED_REQUEST_FIELDS.filter((key) => source[key] !== undefined).map((key) => [key, source[key]]),
+  );
+  return Object.keys(picked).length ? picked : undefined;
+};
+
+// SDK and Axios errors carry the whole response (sometimes a CloudFront HTML page) and a long stack:
+// keep the status, the SDK method, the message and, for code errors, where it was thrown.
+const describeError = (error: any) => ({
+  status: error?.status ?? error?.response?.status,
+  sdkMethod: error?.sdkMethod,
+  message: error?.message ?? String(error),
+  at: error instanceof Error ? error.stack?.split("\n")[1]?.trim() : undefined,
+});
+
 export const errorHandler = ({
   error,
   functionName,
@@ -12,23 +33,15 @@ export const errorHandler = ({
   res?: any;
 }) => {
   try {
-    if (process.env.NODE_ENV === "development") console.error("❌ Error:", error);
-
-    const reqQueryParams = req?.query;
-    if (reqQueryParams?.interactiveNonce) delete reqQueryParams.interactiveNonce;
-
     console.error(
       JSON.stringify({
-        errorContext: {
-          message,
-          functionName,
-        },
+        errorContext: { message, functionName },
         requestContext: {
           requestId: req?.id,
-          reqQueryParams,
-          reqBody: req?.body,
+          ...pickLoggedFields(req?.query),
+          ...pickLoggedFields(req?.body),
         },
-        error: JSON.stringify(error, Object.getOwnPropertyNames(error)),
+        error: describeError(error),
       }),
     );
 
